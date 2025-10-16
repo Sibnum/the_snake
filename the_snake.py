@@ -67,8 +67,9 @@ class Apple(GameObject):
     def __init__(self):
         super().__init__()
         self.body_color = APPLE_COLOR
-        self.position = (randint(0, SCREEN_WIDTH) * GRID_SIZE,
-                         randint(0, SCREEN_HEIGHT) * GRID_SIZE)
+        self.position = (randint(0, (SCREEN_WIDTH - GRID_SIZE) // 20) * GRID_SIZE,
+                         randint(0, (SCREEN_HEIGHT - GRID_SIZE) // 20) * GRID_SIZE)
+        
 
 
     def draw(self):
