@@ -53,6 +53,7 @@ class GameObject:
         self.body_color = None
 
     def draw(self):
+        """Отрисовывает объект на игровом поле"""
         pass
 
 
@@ -67,15 +68,22 @@ class Apple(GameObject):
     def __init__(self):
         super().__init__()
         self.body_color = APPLE_COLOR
-        self.position = (randint(0, (SCREEN_WIDTH - GRID_SIZE) // 20) * GRID_SIZE,
-                         randint(0, (SCREEN_HEIGHT - GRID_SIZE) // 20) * GRID_SIZE)
-        
+        self.randomize_position()
 
+    def randomize_position(self):
+        """Генерирует случайную позициию яблока на игровом поле."""
+        self.position = (
+            randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE) * GRID_SIZE,
+            randint(0, (SCREEN_HEIGHT - GRID_SIZE) // GRID_SIZE) * GRID_SIZE
+        )
 
     def draw(self):
+        """Отрисовывает яблоко на игровом поле"""
         rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(screen, self.body_color, rect)
         pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
+
+
 
 
 class Snake(GameObject):
@@ -86,12 +94,52 @@ class Snake(GameObject):
     - отрисовку тела
     - действиями пользователя
     """
-    
+
     def __init__(self):
         super().__init__()
         self.body_color = SNAKE_COLOR
+        self.length = 1
+        self.positions = [self.position]
+        self.direction = RIGHT
+        self.next_direction = None
+        self.last = None
+
+    def update_direction(self):
+        """Обновляет направление движения змейки"""
+        if self.next_direction:
+            self.direction = self.next_direction
+            self.next_direction = None
+
+    def move(self):
+        """
+        Обновляет позицию змейки путём добавления.
+        Добавляет новую голову в начало списка.
+        Удаляет последний элемент списка.
+        """
+        snake_head_x, snake_head_y = self.positions[0]
+        direction_x, direction_y = self.direction
+        new_snake_head_x = snake_head_x + (direction_x * GRID_SIZE)
+        new_snake_head_y = snake_head_y + (direction_y * GRID_SIZE)
+        if new_snake_head_x < 0:
+            new_snake_head_x = SCREEN_WIDTH - GRID_SIZE
+        elif new_snake_head_x >= SCREEN_WIDTH:
+            new_snake_head_x = 0
+        if new_snake_head_y < 0:
+            new_snake_head_y = SCREEN_WIDTH - GRID_SIZE
+        elif new_snake_head_y >= SCREEN_WIDTH:
+            new_snake_head_y = 0
+        self.last = self.positions[-1]
+        self.positions.insert(0, (new_snake_head_x, new_snake_head_y))
+        if len(self.positions) > self.length:
+            self.positions.pop()
+        if (new_snake_head_x, new_snake_head_y) in self.positions[1:]:
+            self.reset()
 
     def draw(self):
+        """
+        Отрисовывает змейку на игровом поле.
+        К голове добавляет блок, а последний убирает
+        """
         for position in self.positions[:-1]:
             rect = (pygame.Rect(position, (GRID_SIZE, GRID_SIZE)))
             pygame.draw.rect(screen, self.body_color, rect)
@@ -106,6 +154,19 @@ class Snake(GameObject):
         if self.last:
             last_rect = pygame.Rect(self.last, (GRID_SIZE, GRID_SIZE))
             pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
+
+    def get_head_position(self):
+        """Возвращает позицию головы змейки"""
+        return self.positions[0]
+
+    def reset(self):
+        """
+        Перезапускает змейку после столкновением с собой. 
+        Возвращает начальные параметры змейки и случайное направление движения
+        """
+        self.length = 1
+        self.positions = self.position
+        self.direction = choice([UP, DOWN, RIGHT, LEFT])
 
 
 def handle_keys(game_object):
@@ -135,6 +196,7 @@ def main():
         handle_keys(apple)
         apple.draw()
         snake.draw()
+        snake.move()
         pygame.display.update()
         # Тут опишите основную логику игры.
         # ...
@@ -142,10 +204,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
-# Метод обновления направления после нажатия на кнопку
-# def update_direction(self):
-#     if self.next_direction:
-#         self.direction = self.next_direction
-#         self.next_direction = None
