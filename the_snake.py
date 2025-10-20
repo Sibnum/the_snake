@@ -157,15 +157,12 @@ class Snake(GameObject):
             new_snake_head_y = SCREEN_HEIGHT - GRID_SIZE
         elif new_snake_head_y >= SCREEN_HEIGHT:
             new_snake_head_y = 0
-        if (new_snake_head_x, new_snake_head_y) == apple.position:
-            self.length += 1
-            apple.randomize_position()
         self.last = self.positions[-1]
         self.positions.insert(0, (new_snake_head_x, new_snake_head_y))
         if len(self.positions) > self.length:
             self.positions.pop()
-        if (new_snake_head_x, new_snake_head_y) in self.positions[1:]:
-            self.reset()
+        else:
+            self.last = None
 
     def draw(self):
         """Отрисовывает змейку на игровом поле.
@@ -195,9 +192,13 @@ class Snake(GameObject):
         """Перезапускает змейку после столкновением с собой.
 
         Возвращает начальные параметры змейки и случайное направление движения.
-        Зачищает последний сегмент (хвост) змейки.
+        Закрашивает хвост змейки.
         """
         self.length = 1
+        for position in self.positions:
+            rect = pygame.Rect(position, (GRID_SIZE, GRID_SIZE))
+            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, rect)
+        pygame.display.update()
         self.positions = [self.position]
         self.direction = choice((UP, DOWN, RIGHT, LEFT))
         self.last = None
@@ -221,7 +222,10 @@ def handle_keys(game_object):
 
 
 def main():
-    """Обрабатывает основную логику игры змейка."""
+    """Обрабатывает основную логику игры змейка.
+
+    Поедания (столкновения) с яблоком и телом змейки описано условиями.
+    """
     pygame.init()
     apple = Apple()
     snake = Snake()
@@ -229,10 +233,16 @@ def main():
     while True:
         clock.tick(SPEED)
         handle_keys(snake)
+        snake.update_direction()
+        snake.update_direction()
+        snake.move(apple)
         apple.draw()
         snake.draw()
-        snake.move(apple)
-        snake.update_direction()
+        if snake.positions[0] == apple.position:
+            snake.length += 1
+            apple.randomize_position()
+        if snake.positions[0] in snake.positions[1:]:
+            snake.reset()
         pygame.display.update()
 
 
