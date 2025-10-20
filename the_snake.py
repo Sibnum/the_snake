@@ -10,6 +10,7 @@
 **GameObject** - базовый класс для всех объектов.
 **Apple** - класс, описывающий яблоко в игре. Наследует от класса GameObject.
 **Snake** - класс, описывающий змейку в игре. Наследует от класса GameObject.
+**occupied_cells** - функция, возвращающая занятые змейкой клетки.
 **handle_keys** - функция, обрабатывающая нажатия клавиш игрока.
 **main** - функция, обрабатывающая основную логику игры.
 """
@@ -83,18 +84,29 @@ class Apple(GameObject):
         Наследует от класса GameObject.
         Устанавливает атрибуты объекта:
         * body_color - цвет тела.
-        * randomize_position() - случайную позицию.
+        * randomize_position - случайную позицию.
         """
         super().__init__()
         self.body_color = APPLE_COLOR
-        self.randomize_position()
+        self.randomize_position([])
 
-    def randomize_position(self):
-        """Генерирует случайную позициию яблока на игровом поле."""
-        self.position = (
-            randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE) * GRID_SIZE,
-            randint(0, (SCREEN_HEIGHT - GRID_SIZE) // GRID_SIZE) * GRID_SIZE
-        )
+    def randomize_position(self, occupied_cells: list[tuple]) -> None:
+        """Генерирует случайную позицию яблока на игровом поле.
+
+        Случайная позиция учитывает занятые змейкой позиции.
+        """
+        while True:
+            apple_x = (
+                randint(0, (SCREEN_WIDTH - GRID_SIZE) // GRID_SIZE)
+                * GRID_SIZE
+            )
+            apple_y = (
+                randint(0, (SCREEN_HEIGHT - GRID_SIZE) // GRID_SIZE)
+                * GRID_SIZE
+            )
+            if (apple_x, apple_y) not in occupied_cells:
+                self.position = (apple_x, apple_y)
+                break
 
     def draw(self):
         """Отрисовывает яблоко на игровом поле."""
@@ -138,25 +150,20 @@ class Snake(GameObject):
             self.direction = self.next_direction
             self.next_direction = None
 
-    def move(self, apple):
+    def move(self):
         """Описывает движение змейки.
 
         Обновляет позицию змейки путём добавления сегмента.
         Добавляет новую голову в начало списка.
+        Определяет координаты для перехода на противоположную сторону поля.
         Удаляет последний элемент списка.
         """
         snake_head_x, snake_head_y = self.get_head_position()
         direction_x, direction_y = self.direction
         new_snake_head_x = snake_head_x + (direction_x * GRID_SIZE)
         new_snake_head_y = snake_head_y + (direction_y * GRID_SIZE)
-        if new_snake_head_x < 0:
-            new_snake_head_x = SCREEN_WIDTH - GRID_SIZE
-        elif new_snake_head_x >= SCREEN_WIDTH:
-            new_snake_head_x = 0
-        if new_snake_head_y < 0:
-            new_snake_head_y = SCREEN_HEIGHT - GRID_SIZE
-        elif new_snake_head_y >= SCREEN_HEIGHT:
-            new_snake_head_y = 0
+        new_snake_head_x = (new_snake_head_x + SCREEN_WIDTH) % SCREEN_WIDTH
+        new_snake_head_y = (new_snake_head_y + SCREEN_HEIGHT) % SCREEN_HEIGHT
         self.last = self.positions[-1]
         self.positions.insert(0, (new_snake_head_x, new_snake_head_y))
         if len(self.positions) > self.length:
@@ -167,7 +174,7 @@ class Snake(GameObject):
     def draw(self):
         """Отрисовывает змейку на игровом поле.
 
-        К голове добавляет блок, а последний убирает.
+        К голове добавляет сегмент, а последний убирает.
         """
         for position in self.positions[:-1]:
             rect = pygame.Rect(position, (GRID_SIZE, GRID_SIZE))
@@ -192,7 +199,7 @@ class Snake(GameObject):
         """Перезапускает змейку после столкновением с собой.
 
         Возвращает начальные параметры змейки и случайное направление движения.
-        Закрашивает хвост змейки.
+        Закрашивает хвост змейки по каждому сегменту.
         """
         self.length = 1
         for position in self.positions:
@@ -202,6 +209,11 @@ class Snake(GameObject):
         self.positions = [self.position]
         self.direction = choice((UP, DOWN, RIGHT, LEFT))
         self.last = None
+
+
+def occupied_cells(snake) -> list[tuple]:
+    """Возвращает занятые змейкой клетки."""
+    return snake.positions
 
 
 def handle_keys(game_object):
@@ -224,23 +236,23 @@ def handle_keys(game_object):
 def main():
     """Обрабатывает основную логику игры змейка.
 
+    Случайная позиция яблока определяется до начала цикла игры.
     Поедания (столкновения) с яблоком и телом змейки описано условиями.
     """
     pygame.init()
     apple = Apple()
     snake = Snake()
-
+    apple.randomize_position(occupied_cells(snake))
     while True:
         clock.tick(SPEED)
         handle_keys(snake)
         snake.update_direction()
-        snake.update_direction()
-        snake.move(apple)
+        snake.move()
         apple.draw()
         snake.draw()
         if snake.positions[0] == apple.position:
             snake.length += 1
-            apple.randomize_position()
+            apple.randomize_position(occupied_cells(snake))
         if snake.positions[0] in snake.positions[1:]:
             snake.reset()
         pygame.display.update()
