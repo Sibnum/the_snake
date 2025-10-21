@@ -78,7 +78,7 @@ class Apple(GameObject):
     - случайную позицию
     """
 
-    def __init__(self, occupied_cells=[]):
+    def __init__(self, occupied_cells=None):
         """Инициализирует игровой объект яблоко.
 
         Наследует от класса GameObject.
@@ -88,6 +88,8 @@ class Apple(GameObject):
         * occupied_cells - занятые змейкой позиции.
         """
         super().__init__()
+        if occupied_cells is None:
+            occupied_cells = []
         self.body_color = APPLE_COLOR
         self.randomize_position(occupied_cells)
 
